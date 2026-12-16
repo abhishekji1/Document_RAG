@@ -1,0 +1,10 @@
+# HTTPS on the sslip.io hostname (automatic certificate); plain HTTP on the bare IP.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy txt-rag:7860
+}
+
+:80 {
+	encode gzip
+	reverse_proxy txt-rag:7860
+}

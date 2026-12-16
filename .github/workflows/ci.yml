@@ -5,35 +5,69 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements-dev.txt
       - run: pytest -q
 
-  deploy:
+  deploy-hf:
     # Push to main + tests green -> redeploy the Hugging Face Space.
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    concurrency: deploy-space
+    concurrency: deploy-hf
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Deploy to Hugging Face Space
         env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}           # HF write token, set in repo Settings > Secrets
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}           # HF write token: repo Settings > Secrets
           HF_SPACE: ${{ vars.HF_SPACE || 'abhi-shek-k-k/txt-rag' }}
           DEPLOY_MESSAGE: "Deploy ${{ github.sha }} from GitHub Actions"
         run: |
           if [ -z "$HF_TOKEN" ]; then echo "HF_TOKEN secret not set; skipping deploy."; exit 0; fi
           pip install huggingface_hub python-dotenv
           python scripts/deploy_space.py --space "$HF_SPACE"
+
+  deploy-ec2:
+    # Push to main + tests green -> redeploy on EC2 through SSM, authenticated with
+    # GitHub OIDC (no AWS keys stored in GitHub). Skipped until `scripts/aws_ec2.sh ci-setup`
+    # has set the AWS_ROLE_ARN / AWS_REGION repo variables, and when the instance is stopped.
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    concurrency: deploy-ec2
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Redeploy on the running instance
+        run: |
+          ID=$(aws ec2 describe-instances --filters Name=tag:App,Values=txt-rag Name=instance-state-name,Values=running \
+               --query 'Reservations[].Instances[].InstanceId' --output text)
+          if [ -z "$ID" ]; then echo "No running txt-rag instance (stopped?); skipping."; exit 0; fi
+          CMD=$(aws ssm send-command --instance-ids "$ID" --document-name AWS-RunShellScript \
+                --parameters 'commands=["bash /opt/txt-rag/deploy/ec2/deploy.sh"]' --query Command.CommandId --output text)
+          for i in $(seq 1 60); do
+            STATUS=$(aws ssm get-command-invocation --command-id "$CMD" --instance-id "$ID" --query Status --output text 2>/dev/null || echo Pending)
+            case "$STATUS" in Success|Failed|Cancelled|TimedOut) break;; esac; sleep 10
+          done
+          aws ssm get-command-invocation --command-id "$CMD" --instance-id "$ID" \
+            --query '[StandardOutputContent,StandardErrorContent]' --output text | tail -20
+          test "$STATUS" = Success

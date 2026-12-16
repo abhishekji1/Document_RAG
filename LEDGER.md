@@ -7,6 +7,10 @@
 | T3 | REST API, upload validation, isolation | Backend | T1, T2 | complete | app/main.py | tests: validation, encodings, isolation, delete |
 | T4 | Web UI (upload, doc list, Q&A, citation chips) | Frontend | T3 | complete | static/ | HTTP smoke test against running server |
 | T5 | Review pass | Reviewer | T1-T4 | complete | this file | 30/30 tests pass; live HTTP smoke test (upload, ask, no-match) |
+| T7 | Gradio UI for HF Space (ZeroGPU) | Frontend | T3 | complete | gradio_app.py | 4 tests + live Space Q&A via gradio_client |
+| T8 | HF Space deploy | DevOps | T7 | complete | huggingface.co/spaces/abhi-shek-k-k/txt-rag | stage RUNNING on zero-a10g, public URL 200 |
+| T9 | GitHub repo + CI (tests, HF deploy) | DevOps | T1-T7 | complete; HF auto-deploy waits on HF_TOKEN | github.com/abhishekji1/txt-rag | first run green |
+| T10 | AWS EC2 deploy + OIDC CI | DevOps | AWS CLI + credentials | blocked (owner) | scripts/aws_ec2.sh, deploy/ec2/ | written, syntax-checked, not yet run |
 | T6 | Live LLM call | LLM integration | GROQ_API_KEY | complete | n/a | gpt-oss-120b answered with citations and declined an uncovered question |
 
 ## Decisions
@@ -16,8 +20,13 @@
 - Keys come from the project `.env`, then the owner-named file in `SECRET_PATH_API_KEYS_AGENT`, taking only the LLM keys (least privilege).
 - No match above the threshold means no LLM call, which saves cost and avoids ungrounded answers.
 
+- HF hosting: Docker and Gradio on cpu-basic returned 402 (PRO only). A Gradio Space on ZeroGPU is free for this account (verified by creating it). The app needs no GPU, and the Space runs without a `@spaces.GPU` function.
+- EC2: no SSH or keypair. Admin access is via SSM, the secret is in Parameter Store, HTTPS comes from Caddy + sslip.io, and there's no Elastic IP (the URL changes on stop/start; that's intended because the owner stops the instance).
+- S3 not used: the app keeps no persistent data by design.
+
 ## Review findings (fixed)
 - Hash-bucket sign overwrite on collisions caused negative similarity for exact matches. Fixed by summing signed weights per feature. Regression covered by the retrieval tests.
 - Chunk joins dropped paragraph breaks ("agreement.Remote"). Fixed, with a regression test.
 - Extractive fallback showed the start of the chunk, not the matching text. It now picks the sentences that best overlap the question.
+- Windows cp1252 default encoding corrupted a scripted edit (app.js) and truncated README. Repaired; all further writes use explicit UTF-8, and `.gitattributes` forces LF.
 - The 0.05 relevance threshold could drop real matches in long chunks. Lowered to 0.03 and checked that unrelated queries stay below it.

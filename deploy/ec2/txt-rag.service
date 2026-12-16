@@ -1,0 +1,14 @@
+[Unit]
+Description=TXT RAG: pull, build and start containers (re-runs at boot so the HTTPS hostname follows the new public IP)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/bash /opt/txt-rag/deploy/ec2/deploy.sh
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

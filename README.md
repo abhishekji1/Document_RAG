@@ -61,6 +61,26 @@ Config is set through environment variables (see `.env.example`): `RAG_PROVIDER`
 
 Public-demo guards (environment variables): `RAG_ASKS_PER_HOUR` (30 per IP), `RAG_UPLOADS_PER_HOUR` (30 per IP), and `RAG_LLM_CALLS_PER_DAY` (1000; after that, extractive answers). Set `APP_ACCESS_CODE` as a Space secret to require a code from visitors.
 
+## Deploy: AWS EC2 (free tier)
+
+`scripts/aws_ec2.sh` (bash + AWS CLI v2) builds a small, locked-down setup:
+
+- **Instance:** one free-tier instance (`t3.micro`, or `t2.micro` if that's what's eligible) running Amazon Linux 2023, with an encrypted 8 GB gp3 disk and IMDSv2 required.
+- **Network:** the security group allows **only ports 80 and 443**. There's no SSH; admin access goes through SSM Session Manager.
+- **Groq key:** stored in **SSM Parameter Store** as a SecureString. The instance role can read only that one parameter.
+- **HTTPS:** Docker runs the app behind **Caddy**, which gets a real certificate for `https://<ip-with-dashes>.sslip.io`.
+- **Boot:** a boot service redeploys on every start, so the HTTPS hostname follows the new public IP after a stop/start.
+
+```bash
+scripts/aws_ec2.sh up         # create everything and print the URL
+scripts/aws_ec2.sh stop       # stop when you're done (EBS storage remains)
+scripts/aws_ec2.sh start      # start again; prints the new URL
+scripts/aws_ec2.sh ci-setup   # let GitHub Actions redeploy via OIDC (no AWS keys in GitHub)
+scripts/aws_ec2.sh destroy    # remove everything the script created
+```
+
+With `ci-setup` done, every push to `main` that passes tests also redeploys the running instance. If the instance is stopped, that step is skipped.
+
 ## Limits
 
 - Lexical embeddings match words, not meaning. "car" won't find "automobile". To get semantic matching, swap `term_vector` in `app/rag.py` for a sentence-embedding model.
