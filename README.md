@@ -1,5 +1,5 @@
 ---
-title: TXT RAG
+title: Document RAG
 emoji: 📄
 colorFrom: blue
 colorTo: gray
