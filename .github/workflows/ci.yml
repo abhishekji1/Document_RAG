@@ -34,7 +34,7 @@ jobs:
       - name: Deploy to Hugging Face Space
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}           # HF write token: repo Settings > Secrets
-          HF_SPACE: ${{ vars.HF_SPACE || 'abhi-shek-k-k/txt-rag' }}
+          HF_SPACE: ${{ vars.HF_SPACE || 'abhishek-1-gglacc/txt-rag' }}
           DEPLOY_MESSAGE: "Deploy ${{ github.sha }} from GitHub Actions"
         run: |
           if [ -z "$HF_TOKEN" ]; then echo "HF_TOKEN secret not set; skipping deploy."; exit 0; fi

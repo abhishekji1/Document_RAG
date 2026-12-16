@@ -23,7 +23,7 @@ SECRET_KEYS = ("GROQ_API_KEY", "APP_ACCESS_CODE")
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--space", default=os.getenv("HF_SPACE", "abhi-shek-k-k/txt-rag"))
+    ap.add_argument("--space", default=os.getenv("HF_SPACE", "abhishek-1-gglacc/txt-rag"))
     ap.add_argument("--secrets-from", help="dotenv file to copy GROQ_API_KEY from")
     ap.add_argument("--private", action="store_true", help="create the Space as private (default public)")
     args = ap.parse_args()
