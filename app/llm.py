@@ -121,7 +121,8 @@ def _ask_groq(user_msg: str) -> dict:
         log.warning("Groq API error %s: %s", e.status_code, e.message)
         raise _Unavailable(f"Groq API error {e.status_code}") from e
     choice = resp.choices[0]
-    text = (choice.message.content or "").strip()
+    # gpt-oss models sometimes cite as 【2】 or 【2†L3-L5】; normalise to [2] so the UI makes chips.
+    text = re.sub(r"【\s*(\d+)(?:†[^】]*)?\s*】", r"[\1]", (choice.message.content or "").strip())
     if choice.finish_reason == "length":
         text += "\n\n(Answer truncated.)"
     return {"answer": text, "mode": "llm", "model": resp.model}

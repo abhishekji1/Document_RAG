@@ -10,7 +10,7 @@
 | T7 | Gradio UI for HF Space (ZeroGPU) | Frontend | T3 | complete | gradio_app.py | 4 tests + live Space Q&A via gradio_client |
 | T8 | HF Space deploy | DevOps | T7 | complete | huggingface.co/spaces/abhi-shek-k-k/txt-rag | stage RUNNING on zero-a10g, public URL 200 |
 | T9 | GitHub repo + CI (tests, HF deploy) | DevOps | T1-T7 | complete; HF auto-deploy waits on HF_TOKEN | github.com/abhishekji1/txt-rag | first run green |
-| T10 | AWS EC2 deploy + OIDC CI | DevOps | AWS CLI + credentials | blocked (owner) | scripts/aws_ec2.sh, deploy/ec2/ | written, syntax-checked, not yet run |
+| T10 | AWS EC2 deploy + OIDC CI | DevOps | AWS CLI + credentials | complete | t3.micro ap-southeast-2, scripts/aws_ec2.sh | HTTPS cert valid, live Groq answer, port 22 closed; CI redeploy via OIDC |
 | T6 | Live LLM call | LLM integration | GROQ_API_KEY | complete | n/a | gpt-oss-120b answered with citations and declined an uncovered question |
 
 ## Decisions
@@ -29,4 +29,6 @@
 - Chunk joins dropped paragraph breaks ("agreement.Remote"). Fixed, with a regression test.
 - Extractive fallback showed the start of the chunk, not the matching text. It now picks the sentences that best overlap the question.
 - Windows cp1252 default encoding corrupted a scripted edit (app.js) and truncated README. Repaired; all further writes use explicit UTF-8, and `.gitattributes` forces LF.
+- Windows aws.exe couldn't read Git Bash /tmp paths, and a failed run could leave the secret temp file behind (deleted). Fixed with cygpath and an EXIT-trap cleanup.
+- gpt-oss cites as 【n】. Normalised to [n] so the UI citation chips work (regression test).
 - The 0.05 relevance threshold could drop real matches in long chunks. Lowered to 0.03 and checked that unrelated queries stay below it.

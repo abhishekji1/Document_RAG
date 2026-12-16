@@ -377,3 +377,14 @@ def test_session_chunk_cap(client, monkeypatch):
     assert len(up(client, SID_A, ("a.txt", PETS)).json()["added"]) == 1
     r = up(client, SID_A, ("b.txt", POLICY))
     assert r.status_code == 400 and "storage limit" in r.text
+
+
+def test_groq_fullwidth_citations_normalised(monkeypatch):
+    monkeypatch.setenv("RAG_PROVIDER", "groq")
+    monkeypatch.setenv("GROQ_API_KEY", "test-not-real")
+    fake = _fake_groq({})
+    fake.chat.completions.create = staticmethod(lambda **kw: type("R", (), {
+        "model": "m", "choices": [type("C", (), {"finish_reason": "stop", "message": type("M", (), {
+            "content": "Yes, after three days【2】 and five days【1†L3-L5】."})()})()]})())
+    monkeypatch.setattr(llm, "_groq_client", lambda: fake)
+    assert llm.generate_answer("q", _policy_hits())["answer"] == "Yes, after three days[2] and five days[1]."

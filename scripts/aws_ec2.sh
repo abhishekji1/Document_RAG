@@ -25,6 +25,11 @@ REGION="${AWS_REGION:-$(aws configure get region 2>/dev/null || true)}"
 REGION="${REGION:-ap-south-1}"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 aws() { command aws --region "$REGION" "$@"; }
+# aws.exe on Windows can't open Git Bash paths like /tmp/...; convert for file:// arguments.
+native() { if command -v cygpath >/dev/null; then cygpath -m "$1"; else echo "$1"; fi; }
+TMPFILES=()
+cleanup() { [ ${#TMPFILES[@]} -eq 0 ] || rm -f "${TMPFILES[@]}"; }
+trap cleanup EXIT   # always remove temp files (one of them holds the secret), even on errors
 
 instance_id() {
   aws ec2 describe-instances \
@@ -58,11 +63,12 @@ put_secret() {
   local file="${KEYS_FILE:-${SECRET_PATH_API_KEYS_AGENT:-}}"
   file="${file%\"}"; file="${file#\"}"
   [ -f "$file" ] || { echo "Set KEYS_FILE to a dotenv file containing GROQ_API_KEY"; exit 1; }
-  local tmp; tmp="$(mktemp)"; trap 'rm -f "$tmp"' RETURN
+  local tmp; tmp="$(mktemp)"; TMPFILES+=("$tmp"); chmod 600 "$tmp"
   # Build the request JSON from the key without echoing it or putting it on a command line.
   grep -E '^\s*GROQ_API_KEY\s*=' "$file" | head -1 | sed -E 's/^[^=]*=\s*//; s/^["'\'']//; s/["'\'']\s*$//' \
     | python -c 'import json,sys; print(json.dumps({"Name": sys.argv[1], "Type": "SecureString", "Overwrite": True, "Value": sys.stdin.read().strip()}))' "$PARAM" > "$tmp"
-  aws ssm put-parameter --cli-input-json "file://$tmp" >/dev/null
+  aws ssm put-parameter --cli-input-json "file://$(native "$tmp")" >/dev/null
+  rm -f "$tmp"
   echo "Secret stored in SSM Parameter Store: $PARAM (SecureString)"
 }
 
@@ -117,11 +123,11 @@ cmd_up() {
   type=$(pick_type)
   ami=$(aws ssm get-parameter --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64 \
         --query Parameter.Value --output text)
-  ud="$(mktemp)"; sed "s#__REPO_URL__#https://github.com/$REPO.git#" "$HERE/deploy/ec2/user-data.sh" > "$ud"
+  ud="$(mktemp)"; TMPFILES+=("$ud"); sed "s#__REPO_URL__#https://github.com/$REPO.git#" "$HERE/deploy/ec2/user-data.sh" > "$ud"
   echo "Launching $type ($ami) in $REGION..."
   aws ec2 run-instances --image-id "$ami" --instance-type "$type" \
     --iam-instance-profile "Name=$PROFILE" --security-group-ids "$sg" \
-    --user-data "file://$ud" \
+    --user-data "file://$(native "$ud")" \
     --metadata-options "HttpTokens=required,HttpEndpoint=enabled" \
     --block-device-mappings '[{"DeviceName":"/dev/xvda","Ebs":{"VolumeSize":8,"VolumeType":"gp3","Encrypted":true,"DeleteOnTermination":true}}]' \
     --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=$NAME},{Key=App,Value=$NAME}]" \
