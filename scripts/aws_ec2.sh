@@ -159,8 +159,15 @@ cmd_ci_setup() {
   aws iam get-open-id-connect-provider --open-id-connect-provider-arn "$provider" >/dev/null 2>&1 || \
     aws iam create-open-id-connect-provider --url https://token.actions.githubusercontent.com \
       --client-id-list sts.amazonaws.com >/dev/null
+  local gh; gh=$(command -v gh || echo "/c/Program Files/GitHub CLI/gh.exe")
+  # Ask GitHub for the exact OIDC subject prefix: newer repos use the immutable form
+  # "repo:owner@<id>/name@<id>" instead of "repo:owner/name".
+  local prefix
+  prefix=$("$gh" api "repos/$REPO/actions/oidc/customization/sub" -q '.sub_claim_prefix // empty' 2>/dev/null || true)
+  prefix="${prefix:-repo:$REPO}"
+  echo "OIDC subject: $prefix:ref:refs/heads/main"
   local trust
-  trust="{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"$provider\"},\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",\"token.actions.githubusercontent.com:sub\":\"repo:$REPO:ref:refs/heads/main\"}}}]}"
+  trust="{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"$provider\"},\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",\"token.actions.githubusercontent.com:sub\":\"$prefix:ref:refs/heads/main\"}}}]}"
   if aws iam get-role --role-name "$GHA_ROLE" >/dev/null 2>&1; then
     aws iam update-assume-role-policy --role-name "$GHA_ROLE" --policy-document "$trust"
   else
@@ -174,7 +181,6 @@ cmd_ci_setup() {
       {\"Effect\":\"Allow\",\"Action\":\"ssm:SendCommand\",\"Resource\":\"arn:aws:ssm:$REGION::document/AWS-RunShellScript\"},
       {\"Effect\":\"Allow\",\"Action\":[\"ssm:GetCommandInvocation\",\"ec2:DescribeInstances\"],\"Resource\":\"*\"}]}"
   local arn; arn=$(aws iam get-role --role-name "$GHA_ROLE" --query Role.Arn --output text)
-  local gh; gh=$(command -v gh || echo "/c/Program Files/GitHub CLI/gh.exe")
   "$gh" variable set AWS_ROLE_ARN --repo "$REPO" --body "$arn"
   "$gh" variable set AWS_REGION --repo "$REPO" --body "$REGION"
   echo "GitHub Actions can now redeploy EC2 via role $GHA_ROLE (OIDC, main branch only)."

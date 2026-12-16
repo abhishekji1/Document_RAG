@@ -30,5 +30,6 @@
 - Extractive fallback showed the start of the chunk, not the matching text. It now picks the sentences that best overlap the question.
 - Windows cp1252 default encoding corrupted a scripted edit (app.js) and truncated README. Repaired; all further writes use explicit UTF-8, and `.gitattributes` forces LF.
 - Windows aws.exe couldn't read Git Bash /tmp paths, and a failed run could leave the secret temp file behind (deleted). Fixed with cygpath and an EXIT-trap cleanup.
+- GitHub OIDC trust failed: this repo uses the immutable subject format (repo:owner@id/name@id). ci-setup now reads the real prefix from the GitHub API.
 - gpt-oss cites as 【n】. Normalised to [n] so the UI citation chips work (regression test).
 - The 0.05 relevance threshold could drop real matches in long chunks. Lowered to 0.03 and checked that unrelated queries stay below it.
