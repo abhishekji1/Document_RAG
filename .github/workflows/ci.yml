@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -q
+
+  deploy:
+    # Push to main + tests green -> redeploy the Hugging Face Space.
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: deploy-space
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Deploy to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}           # HF write token, set in repo Settings > Secrets
+          HF_SPACE: ${{ vars.HF_SPACE || 'abhi-shek-k-k/txt-rag' }}
+          DEPLOY_MESSAGE: "Deploy ${{ github.sha }} from GitHub Actions"
+        run: |
+          if [ -z "$HF_TOKEN" ]; then echo "HF_TOKEN secret not set; skipping deploy."; exit 0; fi
+          pip install huggingface_hub python-dotenv
+          python scripts/deploy_space.py --space "$HF_SPACE"

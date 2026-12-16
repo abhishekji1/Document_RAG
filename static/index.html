@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TXT RAG</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Ask your text files</h1>
+  <p class="sub">Upload <code>.txt</code> documents, then ask questions. Answers cite the passages they came from.</p>
+</header>
+
+<main>
+  <section class="panel" id="docs-panel">
+    <h2>Documents</h2>
+    <label id="drop" tabindex="0">
+      <input type="file" id="file-input" accept=".txt,text/plain" multiple hidden>
+      <span><strong>Drop .txt files here</strong> or click to choose</span>
+      <small>Up to 1 MB each · processed in memory, not stored</small>
+    </label>
+    <button type="button" id="sample-btn" class="secondary">No file handy? Try a sample handbook</button>
+    <div id="upload-status" role="status" aria-live="polite"></div>
+    <ul id="doc-list"></ul>
+  </section>
+
+  <section class="panel" id="qa-panel">
+    <h2>Ask</h2>
+    <form id="ask-form">
+      <textarea id="question" rows="2" placeholder="e.g. What is the refund policy?" maxlength="2000" required></textarea>
+      <button type="submit" id="ask-btn">Ask</button>
+    </form>
+    <div id="thread"></div>
+  </section>
+</main>
+
+<template id="answer-tpl">
+  <article class="qa">
+    <p class="q"></p>
+    <div class="a"></div>
+    <p class="meta"></p>
+    <details class="sources"><summary>Sources</summary><ol></ol></details>
+  </article>
+</template>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

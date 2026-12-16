@@ -1,0 +1,7 @@
+fastapi>=0.135
+uvicorn[standard]>=0.42
+python-multipart>=0.0.20
+numpy>=2.0
+groq>=1.7
+anthropic>=2.21   # only used when RAG_PROVIDER=anthropic
+python-dotenv>=1.0

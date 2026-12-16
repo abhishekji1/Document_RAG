@@ -1,0 +1,13 @@
+Acme Corp Employee Handbook (sample, synthetic data)
+
+Working hours. The standard working week is 40 hours, Monday to Friday. Core hours are 10:00 to 16:00; outside core hours employees may choose their schedule with their manager's agreement.
+
+Remote work. Employees may work remotely up to three days per week. Fully remote arrangements need written approval from a department head and are reviewed every six months.
+
+Leave. Full-time employees receive 24 days of paid annual leave plus public holidays. Unused leave of up to five days may be carried into the next calendar year; anything beyond that expires on 31 March.
+
+Sick leave. Employees must notify their manager before 10:00 on the first day of absence. A doctor's note is required for absences longer than three consecutive working days.
+
+Expenses. Claims must be submitted within 60 days with receipts attached. Meals while travelling are reimbursed up to 45 dollars per day. Economy class is required for flights under six hours.
+
+Equipment. Each employee receives a laptop that is refreshed every three years. Lost or stolen equipment must be reported to IT security within 24 hours.

@@ -1,0 +1,5 @@
+-r requirements.txt
+pytest>=8
+httpx>=0.28
+huggingface_hub>=0.30   # scripts/deploy_space.py
+gradio>=6.0              # gradio_app.py tests
