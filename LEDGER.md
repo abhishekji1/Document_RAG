@@ -10,7 +10,7 @@
 | T7 | Gradio UI for HF Space (ZeroGPU) | Frontend | T3 | complete | gradio_app.py | 4 tests + live Space Q&A via gradio_client |
 | T8 | HF Space deploy | DevOps | T7 | complete | huggingface.co/spaces/abhishek-1-gglacc/txt-rag | RUNNING on zero-a10g, live Q&A, public URL 200. Moved from abhi-shek-k-k at the owner's request so CI can deploy with the owner's full-access token |
 | T9 | GitHub repo + CI (tests, HF deploy) | DevOps | T1-T7 | complete | github.com/abhishekji1/txt-rag | first run green |
-| T10 | AWS EC2 deploy + OIDC CI | DevOps | AWS CLI + credentials | complete | t3.micro ap-southeast-2, scripts/aws_ec2.sh | HTTPS cert valid, live Groq answer, port 22 closed; CI redeploy via OIDC |
+| T10 | AWS EC2 deploy + OIDC CI | DevOps | AWS CLI + credentials | complete, then torn down 2026-12-16 at the owner's request (`aws_ec2.sh up` + `ci-setup` recreate it) | t3.micro ap-southeast-2, scripts/aws_ec2.sh | HTTPS cert valid, live Groq answer, port 22 closed; CI redeploy via OIDC |
 | T6 | Live LLM call | LLM integration | GROQ_API_KEY | complete | n/a | gpt-oss-120b answered with citations and declined an uncovered question |
 
 ## Decisions
